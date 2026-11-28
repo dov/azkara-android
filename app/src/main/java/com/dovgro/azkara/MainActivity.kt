@@ -1,13 +1,100 @@
 package com.dovgro.azkara
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.compose.material3.Text
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.core.content.FileProvider
+import com.dovgro.azkara.data.Reminders
+import com.dovgro.azkara.ui.*
+import java.io.File
+import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
+    private val model: CardsModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { Text("אזכרה") }
+        Reminders.ensureChannel(this)
+        Reminders.schedule(this)
+        setContent { AzkaraTheme { Surface(color = MaterialTheme.colorScheme.background) { App() } } }
+    }
+
+    @Composable
+    private fun App() {
+        // screen: "home" | "prayer:<id>" | "edit:<id>" | "new"
+        var screen by rememberSaveable { mutableStateOf("home") }
+        val snackbar = remember { SnackbarHostState() }
+        var message by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); message = null } }
+
+        val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+        LaunchedEffect(Unit) {
+            if (Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+
+        val createDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+            if (uri != null) {
+                message = runCatching {
+                    contentResolver.openOutputStream(uri)!!.use { model.export(it) }
+                    S.saveDone
+                }.getOrElse { S.importFailed }
+            }
+        }
+        val openDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                message = runCatching {
+                    val r = contentResolver.openInputStream(uri)!!.use { model.import(it) }
+                    "${S.importDone}: ${r.added} חדשים, ${r.updated} עודכנו"
+                }.getOrElse { S.importFailed }
+            }
+        }
+
+        fun backupName() = "azkara-backup-${LocalDate.now()}.zip"
+        fun shareBackup() {
+            if (model.cards.isEmpty()) { message = S.nothingToExport; return }
+            val dir = File(cacheDir, "exports").also { it.mkdirs() }
+            val f = File(dir, backupName())
+            f.outputStream().use { model.export(it) }
+            val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
+            startActivity(Intent.createChooser(
+                Intent(Intent.ACTION_SEND).setType("application/zip")
+                    .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null))
+        }
+
+        BackHandler(enabled = screen != "home") { screen = "home" }
+
+        when {
+            screen == "home" -> HomeScreen(
+                model, snackbar,
+                onOpen = { screen = "prayer:${it.id}" },
+                onEdit = { screen = if (it == null) "new" else "edit:${it.id}" },
+                onSaveBackup = {
+                    if (model.cards.isEmpty()) message = S.nothingToExport else createDoc.launch(backupName())
+                },
+                onShareBackup = ::shareBackup,
+                onImport = { openDoc.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+            )
+            screen.startsWith("prayer:") -> {
+                val c = model.card(screen.removePrefix("prayer:"))
+                if (c == null) screen = "home" else PrayerScreen(model, c) { screen = "home" }
+            }
+            screen == "new" -> EditScreen(model, null) { screen = "home" }
+            screen.startsWith("edit:") -> {
+                val c = model.card(screen.removePrefix("edit:"))
+                if (c == null) screen = "home" else EditScreen(model, c) { screen = "home" }
+            }
+        }
     }
 }

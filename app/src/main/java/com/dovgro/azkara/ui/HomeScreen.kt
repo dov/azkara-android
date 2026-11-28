@@ -1,0 +1,139 @@
+package com.dovgro.azkara.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.dovgro.azkara.CardsModel
+import com.dovgro.azkara.core.Card
+import com.dovgro.azkara.core.HebrewFormat
+import java.time.LocalDate
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    model: CardsModel,
+    snackbar: SnackbarHostState,
+    onOpen: (Card) -> Unit,
+    onEdit: (Card?) -> Unit,
+    onSaveBackup: () -> Unit,
+    onShareBackup: () -> Unit,
+    onImport: () -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    val today = remember { LocalDate.now() }
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(S.appName, style = MaterialTheme.typography.titleLarge) },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                actions = {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, null) }
+                    DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem(text = { Text(S.menuSave) }, onClick = { menu = false; onSaveBackup() })
+                        DropdownMenuItem(text = { Text(S.menuShare) }, onClick = { menu = false; onShareBackup() })
+                        DropdownMenuItem(text = { Text(S.menuImport) }, onClick = { menu = false; onImport() })
+                    }
+                },
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { onEdit(null) },
+                icon = { Icon(Icons.Default.Add, null) },
+                text = { Text(S.add) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            )
+        },
+    ) { pad ->
+        if (model.cards.isEmpty()) {
+            Column(
+                Modifier.fillMaxSize().padding(pad).padding(32.dp),
+                verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("✦", fontSize = 40.sp, color = MaterialTheme.colorScheme.secondary)
+                Spacer(Modifier.height(12.dp))
+                Text(S.emptyTitle, style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(8.dp))
+                Text(S.emptyBody, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(170.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 8.dp, bottom = 96.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                items(model.cards, key = { it.id }) { c ->
+                    CardTile(model, c, today, onOpen = { onOpen(c) }, onEdit = { onEdit(c) })
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CardTile(model: CardsModel, c: Card, today: LocalDate, onOpen: () -> Unit, onEdit: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Card(
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+        modifier = Modifier.clip(shape).combinedClickable(onClick = onOpen, onLongClick = onEdit),
+    ) {
+        Box {
+            Portrait(c, model.photoFile(c.id), Modifier.fillMaxWidth().aspectRatio(0.9f))
+            FilledTonalIconButton(
+                onClick = onEdit,
+                modifier = Modifier.align(Alignment.TopStart).padding(6.dp).size(36.dp),
+                shape = CircleShape,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)),
+            ) { Icon(Icons.Default.Edit, S.edit, Modifier.size(18.dp)) }
+        }
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                c.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                fontSize = 22.sp,
+            )
+            c.death?.let { h ->
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    (if (c.female) "נפטרה " else "נפטר ") + HebrewFormat.format(h),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                c.gregorian?.let {
+                    Text(civilDate(it), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            yahrzeitLine(c, today)?.let {
+                Spacer(Modifier.height(4.dp))
+                Text(it, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.secondary)
+            }
+        }
+    }
+}
