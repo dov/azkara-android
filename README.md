@@ -5,6 +5,7 @@ One card per deceased person (name, Hebrew/civil date of death, photo). Short pr
 prayer for that person, long press (or the pencil) edits the card.
 
 ## What the prayer contains
+Nusach: Edot HaMizrach (stated in the About dialog).
 Built from the family's printed booklets (`male-sample.mu`, `female-sample.mu`):
 Psalms 33, 16, 91, 130, 72 · the name acrostic from Psalm 119 · the acrostic of "נשמה" · "מי יתן מציון" ·
 Kaddish · Mishna Mikvaot 7 · Pirkei Avot 3 · Kaddish al Yisrael · Hashkava. Male and female

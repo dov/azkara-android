@@ -186,6 +186,7 @@ private fun AboutDialog(onDismiss: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(S.aboutPurpose)
+                Text(S.aboutNusach, fontWeight = FontWeight.Bold)
                 Text(S.aboutHowTo)
                 Text(S.aboutYahrzeit)
                 HorizontalDivider()
