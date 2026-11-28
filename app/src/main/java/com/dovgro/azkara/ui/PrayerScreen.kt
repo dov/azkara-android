@@ -14,6 +14,9 @@ import kotlinx.coroutines.delay
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.LineBreak
@@ -44,6 +47,8 @@ import com.dovgro.azkara.core.Paragraph
 private const val PREFS = "azkara"
 private const val KEY_SIZE = "prayerFontSize"
 private const val KEY_SPACING = "prayerLineSpacing"
+private const val KEY_MARGIN = "prayerSideMarginCm"
+const val DEFAULT_MARGIN_CM = 1.5f
 const val DEFAULT_SIZE = 22f
 const val DEFAULT_SPACING = 1.2f
 
@@ -54,8 +59,10 @@ fun PrayerScreen(model: CardsModel, card: Card, onBack: () -> Unit) {
     val prefs = remember { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     var size by remember { mutableFloatStateOf(prefs.getFloat(KEY_SIZE, DEFAULT_SIZE)) }
     var spacing by remember { mutableFloatStateOf(prefs.getFloat(KEY_SPACING, DEFAULT_SPACING)) }
+    var marginCm by remember { mutableFloatStateOf(prefs.getFloat(KEY_MARGIN, DEFAULT_MARGIN_CM)) }
     var showSettings by remember { mutableStateOf(false) }
     fun setSize(v: Float) { size = v.coerceIn(14f, 48f); prefs.edit().putFloat(KEY_SIZE, size).apply() }
+    fun setMargin(v: Float) { marginCm = v.coerceIn(0f, 3f); prefs.edit().putFloat(KEY_MARGIN, marginCm).apply() }
     fun setSpacing(v: Float) { spacing = v.coerceIn(0.95f, 2f); prefs.edit().putFloat(KEY_SPACING, spacing).apply() }
 
     // keep the screen on while reading at the grave
@@ -102,7 +109,7 @@ fun PrayerScreen(model: CardsModel, card: Card, onBack: () -> Unit) {
         if (showSettings) AlertDialog(
             onDismissRequest = { showSettings = false },
             confirmButton = {
-                TextButton(onClick = { setSize(DEFAULT_SIZE); setSpacing(DEFAULT_SPACING) }) { Text(S.reset) }
+                TextButton(onClick = { setSize(DEFAULT_SIZE); setSpacing(DEFAULT_SPACING); setMargin(DEFAULT_MARGIN_CM) }) { Text(S.reset) }
                 TextButton(onClick = { showSettings = false }) { Text(S.ok) }
             },
             title = { Text(S.display) },
@@ -112,14 +119,24 @@ fun PrayerScreen(model: CardsModel, card: Card, onBack: () -> Unit) {
                     Slider(size, { setSize(it) }, valueRange = 14f..48f)
                     Text(S.lineSpacing)
                     Slider(spacing, { setSpacing(it) }, valueRange = 0.95f..2f)
+                    Text("${S.sideMargin}: ${"%.1f".format(marginCm)} ס״מ")
+                    Slider(marginCm, { setMargin(it) }, valueRange = 0f..3f)
                 }
             },
         )
+        // Landscape: keep the text clear of the camera cut-out; the side margin (cm) is user-settable.
+        val density = LocalDensity.current
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val cutout = WindowInsets.displayCutout
+        val marginDp = if (landscape) (marginCm / 2.54f * 160f).dp else 14.dp
+        val leftDp = maxOf(marginDp, with(density) { cutout.getLeft(density, LayoutDirection.Ltr).toDp() })
+        val rightDp = maxOf(marginDp, with(density) { cutout.getRight(density, LayoutDirection.Ltr).toDp() })
         LazyColumn(
             Modifier.fillMaxSize().padding(pad)
                 .pointerInput(Unit) { detectTapGestures { immersive = !immersive } }
                 .pinchToZoom { setSize(size * it) },
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(
+                start = if (rtl) rightDp else leftDp, end = if (rtl) leftDp else rightDp, top = 12.dp, bottom = 12.dp),
         ) {
             itemsIndexed(paragraphs) { _, p -> ParagraphView(p, size, spacing) }
             item { Spacer(Modifier.height(48.dp)) }

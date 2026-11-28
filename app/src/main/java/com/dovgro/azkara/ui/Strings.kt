@@ -34,6 +34,7 @@ object S {
     const val fontSize = "גודל גופן"
     const val lineSpacing = "מרווח בין שורות"
     const val reset = "ברירת מחדל"
+    const val sideMargin = "שוליים בצדדים (מצב אופקי)"
     const val ok = "אישור"
     const val confirmDelete = "למחוק את הכרטיס?"
     const val smaller = "א-"
