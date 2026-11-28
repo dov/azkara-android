@@ -2,7 +2,13 @@ package com.dovgro.azkara.ui
 
 import android.content.Context
 import android.view.WindowManager
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -29,14 +35,20 @@ import com.dovgro.azkara.core.Paragraph
 
 private const val PREFS = "azkara"
 private const val KEY_SIZE = "prayerFontSize"
+private const val KEY_SPACING = "prayerLineSpacing"
+const val DEFAULT_SIZE = 22f
+const val DEFAULT_SPACING = 1.2f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrayerScreen(model: CardsModel, card: Card, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
-    var size by remember { mutableFloatStateOf(prefs.getFloat(KEY_SIZE, 24f)) }
-    fun setSize(v: Float) { size = v.coerceIn(16f, 44f); prefs.edit().putFloat(KEY_SIZE, size).apply() }
+    var size by remember { mutableFloatStateOf(prefs.getFloat(KEY_SIZE, DEFAULT_SIZE)) }
+    var spacing by remember { mutableFloatStateOf(prefs.getFloat(KEY_SPACING, DEFAULT_SPACING)) }
+    var showSettings by remember { mutableStateOf(false) }
+    fun setSize(v: Float) { size = v.coerceIn(14f, 48f); prefs.edit().putFloat(KEY_SIZE, size).apply() }
+    fun setSpacing(v: Float) { spacing = v.coerceIn(0.95f, 2f); prefs.edit().putFloat(KEY_SPACING, spacing).apply() }
 
     // keep the screen on while reading at the grave
     val activity = ctx as? android.app.Activity
@@ -56,23 +68,40 @@ fun PrayerScreen(model: CardsModel, card: Card, onBack: () -> Unit) {
                 actions = {
                     TextButton(onClick = { setSize(size - 2f) }) { Text(S.smaller, fontSize = 20.sp) }
                     TextButton(onClick = { setSize(size + 2f) }) { Text(S.larger, fontSize = 20.sp) }
+                    TextButton(onClick = { showSettings = true }) { Text(S.display, fontSize = 16.sp) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { pad ->
+        if (showSettings) AlertDialog(
+            onDismissRequest = { showSettings = false },
+            confirmButton = {
+                TextButton(onClick = { setSize(DEFAULT_SIZE); setSpacing(DEFAULT_SPACING) }) { Text(S.reset) }
+                TextButton(onClick = { showSettings = false }) { Text(S.ok) }
+            },
+            title = { Text(S.display) },
+            text = {
+                Column {
+                    Text(S.fontSize)
+                    Slider(size, { setSize(it) }, valueRange = 14f..48f)
+                    Text(S.lineSpacing)
+                    Slider(spacing, { setSpacing(it) }, valueRange = 0.95f..2f)
+                }
+            },
+        )
         LazyColumn(
-            Modifier.fillMaxSize().padding(pad),
-            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
+            Modifier.fillMaxSize().padding(pad).pinchToZoom { setSize(size * it) },
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         ) {
-            itemsIndexed(paragraphs) { _, p -> ParagraphView(p, size) }
+            itemsIndexed(paragraphs) { _, p -> ParagraphView(p, size, spacing) }
             item { Spacer(Modifier.height(48.dp)) }
         }
     }
 }
 
 @Composable
-private fun ParagraphView(p: Paragraph, base: Float) {
+private fun ParagraphView(p: Paragraph, base: Float, spacing: Float) {
     val cs = MaterialTheme.colorScheme
     val text: AnnotatedString = buildAnnotatedString {
         for (r in p.runs) {
@@ -95,6 +124,25 @@ private fun ParagraphView(p: Paragraph, base: Float) {
     Text(
         text,
         modifier = Modifier.fillMaxWidth().padding(top = top),
-        style = TextStyle(textAlign = align, textDirection = TextDirection.Rtl, lineHeight = (base * 1.5f).sp * if (p.kind == Kind.Body) 1f else 1.2f),
+        style = TextStyle(
+            textAlign = align, textDirection = TextDirection.Rtl,
+            lineHeight = (base * spacing).sp,
+            lineBreak = if (p.kind == Kind.Body) LineBreak.Paragraph else LineBreak.Heading,
+        ),
     )
+}
+
+/** Two-finger pinch changes the zoom; single-finger gestures are left alone so scrolling keeps working. */
+private fun Modifier.pinchToZoom(onZoom: (Float) -> Unit): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (event.changes.size > 1) {
+                val z = event.calculateZoom()
+                if (z != 1f) onZoom(z)
+                event.changes.forEach { it.consume() }
+            }
+        } while (event.changes.any { it.pressed })
+    }
 }
