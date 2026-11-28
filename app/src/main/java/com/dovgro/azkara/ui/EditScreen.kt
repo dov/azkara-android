@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -91,7 +92,12 @@ fun EditScreen(model: CardsModel, existing: Card?, onDone: () -> Unit) {
             TopAppBar(
                 title = { Text(if (existing == null) S.add else S.edit, style = MaterialTheme.typography.titleMedium) },
                 navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, S.cancel) } },
-                actions = { TextButton(onClick = { save() }) { Text(S.save, fontSize = 18.sp) } },
+                actions = {
+                    if (existing != null) IconButton(onClick = { confirmDelete = true }) {
+                        Icon(Icons.Default.Delete, S.delete, tint = MaterialTheme.colorScheme.error)
+                    }
+                    TextButton(onClick = { save() }) { Text(S.save, fontSize = 18.sp) }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },

@@ -14,6 +14,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.dovgro.azkara.core.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -43,6 +47,7 @@ fun HomeScreen(
 ) {
     var menu by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
     val today = remember { LocalDate.now() }
     Scaffold(
         containerColor = Color.Transparent,
@@ -86,14 +91,34 @@ fun HomeScreen(
                 Text(S.emptyBody, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(170.dp),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 8.dp, bottom = 96.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                items(model.cards, key = { it.id }) { c ->
-                    CardTile(model, c, today, onOpen = { onOpen(c) }, onEdit = { onEdit(c) })
+            val shown = model.cards.filter { Search.matches(it.name, query) }
+            Column(Modifier.fillMaxSize().padding(top = pad.calculateTopPadding())) {
+                OutlinedTextField(
+                    value = query, onValueChange = { query = it },
+                    placeholder = { Text(S.search) }, singleLine = true,
+                    leadingIcon = { Icon(Icons.Default.Search, null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Close, S.clear) }
+                    },
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        fontFamily = FrankRuehl, fontSize = 20.sp,
+                        textDirection = androidx.compose.ui.text.style.TextDirection.Rtl),
+                )
+                if (shown.isEmpty()) {
+                    Text(S.noResults, Modifier.fillMaxWidth().padding(32.dp), textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(170.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(shown, key = { it.id }) { c ->
+                        CardTile(model, c, today, onOpen = { onOpen(c) }, onEdit = { onEdit(c) })
+                    }
                 }
             }
         }
