@@ -133,8 +133,14 @@ fun EditScreen(model: CardsModel, existing: Card?, onDone: () -> Unit) {
 
             HorizontalDivider()
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FilterChip(selected = !hebrewMode, onClick = { hebrewMode = false }, label = { Text(S.gregorianDate) })
-                FilterChip(selected = hebrewMode, onClick = { hebrewMode = true }, label = { Text(S.hebrewDate) })
+                FilterChip(selected = !hebrewMode, onClick = {
+                    // carry the date already entered over to the civil fields
+                    if (hebrewMode) { gregOut?.let { greg = it.toString(); afterSunset = false }; hebrewMode = false }
+                }, label = { Text(S.gregorianDate) })
+                FilterChip(selected = hebrewMode, onClick = {
+                    // carry the date already entered over to the Hebrew fields
+                    if (!hebrewMode) { death?.let { hDay = it.day.toString(); hMonth = it.month; hYear = it.year.toString() }; hebrewMode = true }
+                }, label = { Text(S.hebrewDate) })
             }
 
             if (!hebrewMode) {
