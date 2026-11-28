@@ -171,7 +171,7 @@ private fun ParagraphView(p: Paragraph, base: Float, spacing: Float, para: Float
     val extra = (base * spacing * 0.6f).sp
     val (align, top) = when (p.kind) {
         Kind.Title -> TextAlign.Center to 4.dp
-        Kind.Heading -> TextAlign.Start to with(LocalDensity.current) { (gap + extra).toDp() }
+        Kind.Heading -> TextAlign.Start to with(LocalDensity.current) { gap.toDp() + extra.toDp() }
         Kind.Body -> TextAlign.Justify to with(LocalDensity.current) { gap.toDp() }
     }
     Text(
