@@ -41,12 +41,15 @@ fun HomeScreen(
     snackbar: SnackbarHostState,
     onOpen: (Card) -> Unit,
     onEdit: (Card?) -> Unit,
+    onShareCard: (Card) -> Unit,
     onSaveBackup: () -> Unit,
     onShareBackup: () -> Unit,
     onImport: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
+    var actions by remember { mutableStateOf<Card?>(null) }
+    var confirmDelete by remember { mutableStateOf<Card?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val today = remember { LocalDate.now() }
     Scaffold(
@@ -79,6 +82,31 @@ fun HomeScreen(
         },
     ) { pad ->
         if (about) AboutDialog { about = false }
+        actions?.let { c ->
+            AlertDialog(
+                onDismissRequest = { actions = null },
+                title = { Text(c.name, style = MaterialTheme.typography.titleLarge) },
+                text = {
+                    Column {
+                        TextButton({ actions = null; onEdit(c) }) { Text(S.editCard, fontSize = 18.sp) }
+                        TextButton({ actions = null; onShareCard(c) }) { Text(S.shareCard, fontSize = 18.sp) }
+                        TextButton({ actions = null; confirmDelete = c },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                            Text(S.delete, fontSize = 18.sp)
+                        }
+                    }
+                },
+                confirmButton = { TextButton({ actions = null }) { Text(S.cancel) } },
+            )
+        }
+        confirmDelete?.let { c ->
+            AlertDialog(
+                onDismissRequest = { confirmDelete = null },
+                title = { Text(S.confirmDelete) }, text = { Text(c.name) },
+                confirmButton = { TextButton({ model.delete(c.id); confirmDelete = null }) { Text(S.delete) } },
+                dismissButton = { TextButton({ confirmDelete = null }) { Text(S.cancel) } },
+            )
+        }
         if (model.cards.isEmpty()) {
             Column(
                 Modifier.fillMaxSize().padding(pad).padding(32.dp),
@@ -117,7 +145,7 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     items(shown, key = { it.id }) { c ->
-                        CardTile(model, c, today, onOpen = { onOpen(c) }, onEdit = { onEdit(c) })
+                        CardTile(model, c, today, onOpen = { onOpen(c) }, onEdit = { onEdit(c) }, onLongPress = { actions = c })
                     }
                 }
             }
@@ -127,13 +155,13 @@ fun HomeScreen(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CardTile(model: CardsModel, c: Card, today: LocalDate, onOpen: () -> Unit, onEdit: () -> Unit) {
+private fun CardTile(model: CardsModel, c: Card, today: LocalDate, onOpen: () -> Unit, onEdit: () -> Unit, onLongPress: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        modifier = Modifier.clip(shape).combinedClickable(onClick = onOpen, onLongClick = onEdit),
+        modifier = Modifier.clip(shape).combinedClickable(onClick = onOpen, onLongClick = onLongPress),
     ) {
         Box {
             Portrait(c, model.photoFile(c.id), Modifier.fillMaxWidth().aspectRatio(0.9f))

@@ -53,7 +53,7 @@ class CardsModel(private val app: Application) : AndroidViewModel(app) {
         persist()
     }
 
-    fun export(out: OutputStream) = storage.export(cards.toList(), out)
+    fun export(out: OutputStream, which: List<Card> = cards.toList()) = storage.export(which, out)
 
     fun import(input: InputStream): Storage.ImportReport {
         val r = storage.import(input, cards.toList())

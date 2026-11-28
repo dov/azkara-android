@@ -34,7 +34,8 @@ A daily WorkManager job (08:00) notifies on the day of a yahrzeit and on the day
 
 ## Backup / sharing
 Menu → save to a file, share, or import. The file is a zip: `azkara.json` + `photos/<id>.jpg`.
-Cards have UUIDs; import adds new cards and replaces existing ones only by a newer copy.
+A single card can be shared the same way (long press → share); a received zip can be opened directly with the app
+(tap the file / "open with"). Cards have UUIDs; import adds new cards and replaces existing ones only by a newer copy.
 
 ## Build
 `./gradlew assembleDebug` (JDK 21 target, AGP 9.2, minSdk 26). Tests: `./gradlew testDebugUnitTest`.
