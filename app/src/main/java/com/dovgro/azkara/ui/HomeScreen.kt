@@ -48,7 +48,7 @@ fun HomeScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(S.appName, style = MaterialTheme.typography.titleLarge) },
+                title = { Text(S.appName, style = MaterialTheme.typography.titleLarge, fontSize = 40.sp) },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 actions = {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, null) }
