@@ -2,7 +2,15 @@ package com.dovgro.azkara.ui
 
 import android.content.Context
 import android.view.WindowManager
+import android.content.res.Configuration
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.*
@@ -57,12 +65,29 @@ fun PrayerScreen(model: CardsModel, card: Card, onBack: () -> Unit) {
         onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 
+    // Landscape: about a second after rotating, hide the app bar and system bars; a tap brings them back.
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    var immersive by remember { mutableStateOf(false) }
+    LaunchedEffect(landscape) {
+        immersive = false
+        if (landscape) { delay(1000); immersive = true }
+    }
+    val view = LocalView.current
+    DisposableEffect(immersive) {
+        val controller = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
+        if (immersive) {
+            controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller?.hide(WindowInsetsCompat.Type.systemBars())
+        } else controller?.show(WindowInsetsCompat.Type.systemBars())
+        onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+
     val paragraphs = remember(card.id, card.name, card.female) { model.prayer(card) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            if (!immersive) TopAppBar(
                 title = { Text(card.name, style = MaterialTheme.typography.titleMedium, maxLines = 1) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, S.back) } },
                 actions = {
@@ -91,7 +116,9 @@ fun PrayerScreen(model: CardsModel, card: Card, onBack: () -> Unit) {
             },
         )
         LazyColumn(
-            Modifier.fillMaxSize().padding(pad).pinchToZoom { setSize(size * it) },
+            Modifier.fillMaxSize().padding(pad)
+                .pointerInput(Unit) { detectTapGestures { immersive = !immersive } }
+                .pinchToZoom { setSize(size * it) },
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         ) {
             itemsIndexed(paragraphs) { _, p -> ParagraphView(p, size, spacing) }
