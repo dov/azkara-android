@@ -18,3 +18,4 @@ local.properties
 *.log
 *~
 .env
+/app/build
