@@ -21,6 +21,14 @@ data class Card(
     val hasPhoto: Boolean = false,
     val updatedAt: Long = System.currentTimeMillis(),
 ) {
+    /** e.g. אזכרה-כרטיס-פלוני-בן-פלונית.zip (niqqud and punctuation dropped, spaces become dashes). */
+    fun shareFileName(): String {
+        val base = Search.stripMarks(name.replace('\u05BE', ' '))
+            .map { if (it.isLetterOrDigit()) it else ' ' }.joinToString("")
+            .trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString("-")
+        return "אזכרה-כרטיס-" + base.ifEmpty { id.take(8) } + ".zip"
+    }
+
     fun nextYahrzeit(today: LocalDate): LocalDate? = death?.let { HebrewCalendar.nextYahrzeit(it, today) }
 
     fun daysToYahrzeit(today: LocalDate): Long? = nextYahrzeit(today)?.let { ChronoUnit.DAYS.between(today, it) }

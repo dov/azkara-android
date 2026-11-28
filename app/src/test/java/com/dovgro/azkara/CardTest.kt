@@ -23,4 +23,10 @@ class CardTest {
         assertTrue(Card.isValidId("3f2a-9c"))
         assertFalse(Card.isValidId("../x")); assertFalse(Card.isValidId(""))
     }
+
+    @Test fun shareFileName() {
+        assertEquals("אזכרה-כרטיס-פלוני-בן-פלונית.zip", c.shareFileName())
+        assertEquals("אזכרה-כרטיס-פלוני-בן-פלונית.zip", c.copy(name = " פְּלוֹנִי  בֶּן־פְּלוֹנִית\"/ ").shareFileName())
+        assertEquals("אזכרה-כרטיס-a-1.zip", c.copy(name = "?!").shareFileName())
+    }
 }

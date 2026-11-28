@@ -123,7 +123,7 @@ class MainActivity : ComponentActivity() {
 
         fun shareCard(c: Card) {
             val dir = File(cacheDir, "exports").also { it.mkdirs() }
-            val f = File(dir, "azkara-card-${c.id.take(8)}.zip")
+            val f = File(dir, c.shareFileName())
             f.outputStream().use { model.export(it, listOf(c)) }
             val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
             startActivity(Intent.createChooser(
