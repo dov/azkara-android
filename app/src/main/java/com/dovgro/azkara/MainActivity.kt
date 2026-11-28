@@ -10,7 +10,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import android.content.res.Configuration
 import androidx.compose.foundation.Image
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -41,11 +43,13 @@ class MainActivity : ComponentActivity() {
             AzkaraTheme {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     Box(Modifier.fillMaxSize()) {
-                        // the logo as a faint watermark behind every screen
+                        // the logo as a faint watermark behind every screen: full height in portrait
+                        // (the square logo is cropped at the sides), whole logo in landscape
+                        val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
                         Image(
                             painterResource(R.drawable.ic_launcher_foreground), null,
-                            Modifier.fillMaxSize().padding(24.dp).alpha(0.15f),
-                            contentScale = ContentScale.Fit,
+                            Modifier.fillMaxSize().padding(if (portrait) 0.dp else 24.dp).alpha(0.15f),
+                            contentScale = if (portrait) ContentScale.FillHeight else ContentScale.Fit,
                         )
                         App()
                     }
