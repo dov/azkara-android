@@ -27,15 +27,12 @@ class PrayerTest {
         }
     }
 
-    /** The נשמה acrostic must reproduce, word for word, the block in both printed booklets. */
+    /** The נשמה acrostic must reproduce, word for word, the block in the printed booklets. */
     @Test fun neshamaMatchesOriginalBooklets() {
-        for (f in listOf("male-sample.mu", "female-sample.mu")) {
-            val lines = fixture(f).lines()
-            val h = lines.indexOfFirst { strip(it).contains("אתיות נשמה") && !strip(it).contains("משנה") }
-            val block = lines.drop(h + 1).filter { it.isNotBlank() }.take(4).map { nospace(strip(it)) }
-            val mine = Acrostic.paragraphs("נשמה", psalm).map { nospace(it.plainText) }
-            assertEquals(f, block, mine)
-        }
+        val lines = fixture("neshama-block.mu").lines()
+        val block = lines.drop(1).filter { it.isNotBlank() }.take(4).map { nospace(strip(it)) }
+        val mine = Acrostic.paragraphs("נשמה", psalm).map { nospace(it.plainText) }
+        assertEquals(block, mine)
     }
 
     @Test fun dropCapKeepsNiqqud() {

@@ -1,30 +1,33 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""One-off/regenerable conversion of the family's original prayer sources into
-the app's assets.
+"""One-off/regenerable conversion of the original prayer booklets into the
+app's assets. The booklets are not part of the repository (they name a real
+person).
 
   psalm119.json          22 stanzas of Psalm 119 keyed by the (base) Hebrew
-                         letter, normalized to the style used in the family's
-                         printed booklets (no commas, maqaf -> space, verse end
-                         is sof-pasuq).
-  prayer_male.mu         templates cut from male-sample.mu / female-sample.mu
-  prayer_female.mu       with the personal parts replaced by tokens:
+                         letter, normalized to the style used in the printed
+                         booklets (no commas, maqaf -> space, verse end is
+                         sof-pasuq).
+  prayer_male.mu         templates cut from the male / female booklets with
+  prayer_female.mu       the personal parts replaced by tokens:
                            {name}               the deceased's name
                            {acrostic:name}      acrostic block for the name
                            {acrostic:neshama}   acrostic block for "נשמה"
 
-Usage: tools/build_texts.py [TEXTS_DIR]   (default ~/hd/texts)
+Usage: tools/build_texts.py PSALM119.mu MALE.mu FEMALE.mu
 """
 import json, os, re, sys
 
-texts = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser('~/hd/texts')
+if len(sys.argv) != 4:
+    sys.exit(__doc__)
+psalm_src, male_src, female_src = sys.argv[1:]
 out = os.path.join(os.path.dirname(__file__), '..', 'app', 'src', 'main', 'assets')
 os.makedirs(out, exist_ok=True)
 
 FINALS = {'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ'}
 
 # ---------------------------------------------------------------- psalm 119
-src = open(os.path.join(texts, 'male-sample/telilim-kof-yud-tet.mu'), encoding='utf-8').read()
+src = open(psalm_src, encoding='utf-8').read()
 stanzas = {}
 order = []
 for block in re.split(r'\n\s*\n', src):
@@ -55,7 +58,7 @@ DROPCAP = '<span face="Frank Ruehl CLM" weight="Bold" size="x-large">'
 
 def to_template(path, name_variants, title_re, name_heading_re):
     lines = open(path, encoding='utf-8').read().split('\n')
-    # female wraps everything in one outer span: drop it
+    # the female booklet wraps everything in one outer span: drop it
     if lines[0].startswith('<span face="Frank Ruehl CLM" size='):
         lines = lines[1:]
         while lines[-1].strip() in ('', '</span>'):
@@ -94,17 +97,16 @@ def to_template(path, name_variants, title_re, name_heading_re):
     txt = re.sub(r'\n{3,}', '\n\n', txt).strip() + '\n'
     return txt
 
-male = to_template(os.path.join(texts, 'male-sample/male-sample.mu'),
+male = to_template(male_src,
                    [],
-                   (r'(לעלוי נשמת הנפטר) פלוני בן פלונית', r'\1 {name}'),
+                   (r'(לעלוי נשמת הנפטר) [^<]+', r'\1 {name}'),
                    r'^שם הנפטר ')
-female = to_template(os.path.join(texts, 'female-sample/female-sample.mu'),
+female = to_template(female_src,
                      [],
-                     (r'(לעלוי נשמת הנפטרת)\s+אלה בת אלמוני', r'\1 {name}'),
+                     (r'(לעלוי נשמת הנפטרת)\s+[^<]+', r'\1 {name}'),
                      r'^שם הנפטרת ')
 for nm, t in (('prayer_male.mu', male), ('prayer_female.mu', female)):
     assert '{acrostic:name}' in t and '{acrostic:neshama}' in t and '{name}' in t, nm
-    for bad in ('פלוני', 'פלונית', 'אלה', 'אלמוני', 'אֵלָה', 'אַלְמוֹנִי'):
-        assert bad not in t, (nm, bad)
+    assert 'לעלוי נשמת הנפט' in t and re.search(r'לעלוי נשמת הנפטרת? \{name\}', t), nm
     open(os.path.join(out, nm), 'w', encoding='utf-8').write(t)
 print('ok', order)
