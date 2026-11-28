@@ -1,6 +1,7 @@
 package com.dovgro.azkara
 
 import android.app.Application
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.AndroidViewModel
@@ -23,6 +24,8 @@ class CardsModel(private val app: Application) : AndroidViewModel(app) {
     private fun template(female: Boolean) =
         app.assets.open(if (female) "prayer_female.mu" else "prayer_male.mu").bufferedReader().use { it.readText() }
 
+    fun decodePhoto(uri: Uri): Bitmap? = storage.decodeOriented(uri)
+
     fun card(id: String?) = cards.firstOrNull { it.id == id }
     fun photoFile(id: String): File = storage.photoFile(id)
     fun prayer(card: Card): List<Paragraph> = Prayer.build(template(card.female), card.name, psalm)
@@ -33,10 +36,10 @@ class CardsModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     /** Saves [card]; [newPhoto] replaces the photo, [removePhoto] deletes it. Returns the stored card. */
-    fun upsert(card: Card, newPhoto: Uri?, removePhoto: Boolean): Card {
+    fun upsert(card: Card, newPhoto: Bitmap?, removePhoto: Boolean): Card {
         var hasPhoto = card.hasPhoto
         if (removePhoto) { storage.deletePhoto(card.id); hasPhoto = false }
-        if (newPhoto != null) hasPhoto = storage.importPhoto(card.id, newPhoto) || hasPhoto
+        if (newPhoto != null) hasPhoto = storage.savePhoto(card.id, newPhoto) || hasPhoto
         val saved = card.copy(hasPhoto = hasPhoto, updatedAt = System.currentTimeMillis())
         val i = cards.indexOfFirst { it.id == card.id }
         if (i >= 0) cards[i] = saved else cards.add(saved)

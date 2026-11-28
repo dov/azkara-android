@@ -1,6 +1,12 @@
 package com.dovgro.azkara.ui
 
-import android.net.Uri
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,14 +52,16 @@ fun EditScreen(model: CardsModel, existing: Card?, onDone: () -> Unit) {
     var hMonth by rememberSaveable { mutableIntStateOf(h0.month) }
     var hYear by rememberSaveable { mutableStateOf(h0.year.toString()) }
 
-    var photo by remember { mutableStateOf<Uri?>(null) }
+    var photo by remember { mutableStateOf<Bitmap?>(null) }
+    var cropSource by remember { mutableStateOf<Bitmap?>(null) }
+    val scope = rememberCoroutineScope()
     var removePhoto by rememberSaveable { mutableStateOf(false) }
     var showPicker by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var nameError by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) {
-        if (it != null) { photo = it; removePhoto = false }
+        if (it != null) scope.launch { cropSource = withContext(Dispatchers.IO) { model.decodePhoto(it) } }
     }
 
     // --- derived dates
@@ -97,7 +105,7 @@ fun EditScreen(model: CardsModel, existing: Card?, onDone: () -> Unit) {
                     picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
                 when {
-                    photo != null -> UriImage(photo!!, ph)
+                    photo != null -> Image(photo!!.asImageBitmap(), null, ph, contentScale = ContentScale.Crop)
                     existing != null && existing.hasPhoto && !removePhoto -> Portrait(existing, model.photoFile(existing.id), ph)
                     else -> Monogram(name, ph)
                 }
@@ -190,6 +198,9 @@ fun EditScreen(model: CardsModel, existing: Card?, onDone: () -> Unit) {
         }
     }
 
+    cropSource?.let { src ->
+        CropDialog(src, onCancel = { cropSource = null }, onDone = { photo = it; removePhoto = false; cropSource = null })
+    }
     if (showPicker) {
         val state = rememberDatePickerState(
             initialSelectedDateMillis = (gregDate ?: today).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()

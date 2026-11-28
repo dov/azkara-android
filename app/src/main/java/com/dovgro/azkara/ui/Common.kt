@@ -83,18 +83,3 @@ fun Monogram(name: String, modifier: Modifier) {
     }
 }
 
-@Composable
-fun UriImage(uri: Uri, modifier: Modifier) {
-    val ctx = LocalContext.current
-    val bmp by produceState<ImageBitmap?>(null, uri) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                ctx.contentResolver.openInputStream(uri)?.use {
-                    BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 4 })
-                }?.asImageBitmap()
-            }.getOrNull()
-        }
-    }
-    bmp?.let { Image(it, null, modifier, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter) }
-        ?: Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
-}

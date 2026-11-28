@@ -35,8 +35,8 @@ class Storage(private val context: Context) {
 
     fun deletePhoto(id: String) { photoFile(id).delete() }
 
-    /** Decode [uri], honour EXIF rotation, downscale to at most [maxSide] px and store as JPEG. */
-    fun importPhoto(id: String, uri: Uri, maxSide: Int = 1280): Boolean = try {
+    /** Decode [uri] with EXIF rotation applied, downsampled so the longer side is about [maxSide] px. */
+    fun decodeOriented(uri: Uri, maxSide: Int = 2048): Bitmap? = try {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -54,10 +54,17 @@ class Storage(private val context: Context) {
             ExifInterface.ORIENTATION_ROTATE_180 -> m.postRotate(180f)
             ExifInterface.ORIENTATION_ROTATE_270 -> m.postRotate(270f)
         }
-        val scale = maxSide.toFloat() / maxOf(bmp.width, bmp.height)
-        if (scale < 1f) m.postScale(scale, scale)
         if (!m.isIdentity) bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
-        photoFile(id).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+        bmp
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Stores [bmp] (already cropped) as the photo of [id], downscaled to at most [maxSide] px. */
+    fun savePhoto(id: String, bmp: Bitmap, maxSide: Int = 1280): Boolean = try {
+        val scale = maxSide.toFloat() / maxOf(bmp.width, bmp.height)
+        val out = if (scale < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true) else bmp
+        photoFile(id).outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 88, it) }
         true
     } catch (e: Exception) {
         false

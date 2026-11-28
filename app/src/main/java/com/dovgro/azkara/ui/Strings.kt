@@ -28,6 +28,8 @@ object S {
     const val day = "יום"
     const val year = "שנה"
     const val month = "חודש"
+    const val cropTitle = "חיתוך התמונה"
+    const val cropHint = "גררו והגדילו בשתי אצבעות"
     const val ok = "אישור"
     const val confirmDelete = "למחוק את הכרטיס?"
     const val smaller = "א-"
