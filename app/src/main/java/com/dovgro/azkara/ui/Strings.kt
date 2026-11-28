@@ -35,6 +35,7 @@ object S {
     const val lineSpacing = "מרווח בין שורות"
     const val reset = "ברירת מחדל"
     const val sideMargin = "שוליים בצדדים (מצב אופקי)"
+    const val paraSpacing = "מרווח בין פסקאות (בשורות)"
     const val ok = "אישור"
     const val confirmDelete = "למחוק את הכרטיס?"
     const val smaller = "א-"

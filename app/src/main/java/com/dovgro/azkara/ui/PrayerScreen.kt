@@ -49,6 +49,8 @@ private const val KEY_SIZE = "prayerFontSize"
 private const val KEY_SPACING = "prayerLineSpacing"
 private const val KEY_MARGIN = "prayerSideMarginCm"
 const val DEFAULT_MARGIN_CM = 1.5f
+private const val KEY_PARA = "prayerParagraphSpacing"
+const val DEFAULT_PARA = 0.7f
 const val DEFAULT_SIZE = 22f
 const val DEFAULT_SPACING = 1.2f
 
@@ -60,9 +62,11 @@ fun PrayerScreen(model: CardsModel, card: Card, onBack: () -> Unit) {
     var size by remember { mutableFloatStateOf(prefs.getFloat(KEY_SIZE, DEFAULT_SIZE)) }
     var spacing by remember { mutableFloatStateOf(prefs.getFloat(KEY_SPACING, DEFAULT_SPACING)) }
     var marginCm by remember { mutableFloatStateOf(prefs.getFloat(KEY_MARGIN, DEFAULT_MARGIN_CM)) }
+    var para by remember { mutableFloatStateOf(prefs.getFloat(KEY_PARA, DEFAULT_PARA)) }
     var showSettings by remember { mutableStateOf(false) }
     fun setSize(v: Float) { size = v.coerceIn(14f, 48f); prefs.edit().putFloat(KEY_SIZE, size).apply() }
     fun setMargin(v: Float) { marginCm = v.coerceIn(0f, 3f); prefs.edit().putFloat(KEY_MARGIN, marginCm).apply() }
+    fun setPara(v: Float) { para = v.coerceIn(0f, 2f); prefs.edit().putFloat(KEY_PARA, para).apply() }
     fun setSpacing(v: Float) { spacing = v.coerceIn(0.95f, 2f); prefs.edit().putFloat(KEY_SPACING, spacing).apply() }
 
     // keep the screen on while reading at the grave
@@ -109,7 +113,7 @@ fun PrayerScreen(model: CardsModel, card: Card, onBack: () -> Unit) {
         if (showSettings) AlertDialog(
             onDismissRequest = { showSettings = false },
             confirmButton = {
-                TextButton(onClick = { setSize(DEFAULT_SIZE); setSpacing(DEFAULT_SPACING); setMargin(DEFAULT_MARGIN_CM) }) { Text(S.reset) }
+                TextButton(onClick = { setSize(DEFAULT_SIZE); setSpacing(DEFAULT_SPACING); setMargin(DEFAULT_MARGIN_CM); setPara(DEFAULT_PARA) }) { Text(S.reset) }
                 TextButton(onClick = { showSettings = false }) { Text(S.ok) }
             },
             title = { Text(S.display) },
@@ -119,6 +123,8 @@ fun PrayerScreen(model: CardsModel, card: Card, onBack: () -> Unit) {
                     Slider(size, { setSize(it) }, valueRange = 14f..48f)
                     Text(S.lineSpacing)
                     Slider(spacing, { setSpacing(it) }, valueRange = 0.95f..2f)
+                    Text("${S.paraSpacing}: ${"%.1f".format(para)}")
+                    Slider(para, { setPara(it) }, valueRange = 0f..2f)
                     Text("${S.sideMargin}: ${"%.1f".format(marginCm)} ס״מ")
                     Slider(marginCm, { setMargin(it) }, valueRange = 0f..3f)
                 }
@@ -138,14 +144,14 @@ fun PrayerScreen(model: CardsModel, card: Card, onBack: () -> Unit) {
             contentPadding = PaddingValues(
                 start = if (rtl) rightDp else leftDp, end = if (rtl) leftDp else rightDp, top = 12.dp, bottom = 12.dp),
         ) {
-            itemsIndexed(paragraphs) { _, p -> ParagraphView(p, size, spacing) }
+            itemsIndexed(paragraphs) { _, p -> ParagraphView(p, size, spacing, para) }
             item { Spacer(Modifier.height(48.dp)) }
         }
     }
 }
 
 @Composable
-private fun ParagraphView(p: Paragraph, base: Float, spacing: Float) {
+private fun ParagraphView(p: Paragraph, base: Float, spacing: Float, para: Float) {
     val cs = MaterialTheme.colorScheme
     val text: AnnotatedString = buildAnnotatedString {
         for (r in p.runs) {
@@ -160,10 +166,13 @@ private fun ParagraphView(p: Paragraph, base: Float, spacing: Float) {
             ) { append(r.text) }
         }
     }
+    // gap between paragraphs, in units of the line height (headings get an extra half line above)
+    val gap = (base * spacing * para).sp
+    val extra = (base * spacing * 0.6f).sp
     val (align, top) = when (p.kind) {
         Kind.Title -> TextAlign.Center to 4.dp
-        Kind.Heading -> TextAlign.Start to 26.dp
-        Kind.Body -> TextAlign.Justify to 10.dp
+        Kind.Heading -> TextAlign.Start to with(LocalDensity.current) { (gap + extra).toDp() }
+        Kind.Body -> TextAlign.Justify to with(LocalDensity.current) { gap.toDp() }
     }
     Text(
         text,
