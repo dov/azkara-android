@@ -10,6 +10,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +37,21 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Reminders.ensureChannel(this)
         Reminders.schedule(this)
-        setContent { AzkaraTheme { Surface(color = MaterialTheme.colorScheme.background) { App() } } }
+        setContent {
+            AzkaraTheme {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    Box(Modifier.fillMaxSize()) {
+                        // the logo as a faint watermark behind every screen
+                        Image(
+                            painterResource(R.drawable.ic_launcher_foreground), null,
+                            Modifier.fillMaxSize().padding(24.dp).alpha(0.15f),
+                            contentScale = ContentScale.Fit,
+                        )
+                        App()
+                    }
+                }
+            }
+        }
     }
 
     @Composable

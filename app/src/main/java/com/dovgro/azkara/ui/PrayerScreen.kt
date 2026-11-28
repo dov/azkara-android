@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -96,7 +97,7 @@ fun PrayerScreen(model: CardsModel, card: Card, onBack: () -> Unit) {
     val paragraphs = remember(card.id, card.name, card.female) { model.prayer(card) }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         topBar = {
             if (!immersive) TopAppBar(
                 title = { Text(card.name, style = MaterialTheme.typography.titleMedium, maxLines = 1) },
@@ -106,7 +107,7 @@ fun PrayerScreen(model: CardsModel, card: Card, onBack: () -> Unit) {
                     TextButton(onClick = { setSize(size + 2f) }) { Text(S.larger, fontSize = 20.sp) }
                     TextButton(onClick = { showSettings = true }) { Text(S.display, fontSize = 16.sp) }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
     ) { pad ->
