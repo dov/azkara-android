@@ -3,6 +3,8 @@ package com.dovgro.azkara.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -39,6 +41,7 @@ fun HomeScreen(
     onImport: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
+    var about by remember { mutableStateOf(false) }
     val today = remember { LocalDate.now() }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -53,6 +56,8 @@ fun HomeScreen(
                         DropdownMenuItem(text = { Text(S.menuSave) }, onClick = { menu = false; onSaveBackup() })
                         DropdownMenuItem(text = { Text(S.menuShare) }, onClick = { menu = false; onShareBackup() })
                         DropdownMenuItem(text = { Text(S.menuImport) }, onClick = { menu = false; onImport() })
+                        HorizontalDivider()
+                        DropdownMenuItem(text = { Text(S.menuAbout) }, onClick = { menu = false; about = true })
                     }
                 },
             )
@@ -67,6 +72,7 @@ fun HomeScreen(
             )
         },
     ) { pad ->
+        if (about) AboutDialog { about = false }
         if (model.cards.isEmpty()) {
             Column(
                 Modifier.fillMaxSize().padding(pad).padding(32.dp),
@@ -136,4 +142,25 @@ private fun CardTile(model: CardsModel, c: Card, today: LocalDate, onOpen: () ->
             }
         }
     }
+}
+
+@Composable
+private fun AboutDialog(onDismiss: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val version = remember {
+        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: ""
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text(S.ok) } },
+        title = { Text("${S.appName} ${S.version} $version", style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(S.aboutPurpose)
+                Text(S.aboutHowTo)
+                Text(S.aboutYahrzeit)
+                Text(S.aboutCredits, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+    )
 }
