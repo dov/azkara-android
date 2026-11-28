@@ -16,10 +16,20 @@ object Prayer {
                 ACROSTIC_NESHAMA -> out += Acrostic.paragraphs("נשמה", psalm)
                 else -> {
                     val p = Markup.parseLine(line)
-                    out += p.copy(runs = p.runs.map { it.copy(text = it.text.replace(NAME, name)) })
+                    out += trimmed(p.copy(runs = p.runs.map { it.copy(text = it.text.replace(NAME, name)) }))
                 }
             }
         }
         return out
+    }
+
+    /** Stray leading/trailing spaces (the sources have some) would push centred text off-centre. */
+    private fun trimmed(p: Paragraph): Paragraph {
+        val runs = p.runs.toMutableList()
+        if (runs.isNotEmpty()) {
+            runs[0] = runs[0].copy(text = runs[0].text.trimStart())
+            runs[runs.lastIndex] = runs.last().copy(text = runs.last().text.trimEnd())
+        }
+        return p.copy(runs = runs.filter { it.text.isNotEmpty() })
     }
 }

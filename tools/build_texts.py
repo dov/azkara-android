@@ -90,6 +90,7 @@ def to_template(path, name_variants, title_re, name_heading_re):
         ln = re.sub(title_re[0], title_re[1], ln)
         res.append(ln); i += 1
     txt = '\n'.join(res)
+    txt = re.sub(r'(<span[^>]*>)[ \t]+', r'\1', txt)  # no stray leading spaces inside spans
     txt = re.sub(r'\n{3,}', '\n\n', txt).strip() + '\n'
     return txt
 
