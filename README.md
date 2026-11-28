@@ -38,7 +38,9 @@ A single card can be shared the same way (long press → share); a received zip 
 (tap the file / "open with"). Cards have UUIDs; import adds new cards and replaces existing ones only by a newer copy.
 
 ## Build
-`./gradlew assembleDebug` (JDK 21 target, AGP 9.2, minSdk 26). Tests: `./gradlew testDebugUnitTest`.
+`tools/build.sh` builds the debug APK, the signed release APK and the signed release bundle (`.aab`, for Google Play), and installs on a connected device (`--release` for the release APK).
+First run `tools/create-env.sh` once: it creates the release keystore (`~/keys/azkara-release.jks`) and a git-ignored `.env` with its password. **Back both up** – without them the app can't be updated.
+Plain Gradle: `./gradlew assembleDebug` (JDK 21 target, AGP 9.2, minSdk 26).
 
 ## Fonts
 Frank Ruehl CLM and Aharoni CLM from the [Culmus](https://culmus.sourceforge.io) project (GPL with font exception),
