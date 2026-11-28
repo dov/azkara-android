@@ -148,7 +148,10 @@ private fun CardTile(model: CardsModel, c: Card, today: LocalDate, onOpen: () ->
 private fun AboutDialog(onDismiss: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val version = remember {
-        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: ""
+        runCatching {
+            val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+            "${pi.versionName} (${S.build} ${androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(pi)})"
+        }.getOrNull() ?: ""
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -159,6 +162,11 @@ private fun AboutDialog(onDismiss: () -> Unit) {
                 Text(S.aboutPurpose)
                 Text(S.aboutHowTo)
                 Text(S.aboutYahrzeit)
+                HorizontalDivider()
+                Text(S.author, fontWeight = FontWeight.Bold)
+                Text("Dov Grobgeld", style = MaterialTheme.typography.bodyMedium)
+                Text("dov.grobgeld@gmail.com", style = MaterialTheme.typography.bodyMedium)
+                Text("© 2026", style = MaterialTheme.typography.bodyMedium)
                 Text(S.aboutCredits, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
