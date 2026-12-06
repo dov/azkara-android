@@ -34,6 +34,13 @@ Required inputs (the script exits naming whatever is missing):
         screenshots/*.png|jpg (2..8 phone screenshots),
         release_notes.txt (optional, <=500)
 
+Tracks: internal (default), alpha (the default Closed testing track), beta (Open
+testing), production, or the name of a custom closed track you created in the Console
+(--track "my-track"). For a closed or internal track, --testers-group GROUP@googlegroups.com
+sets that Google Group as the tester list (it replaces the track's current groups);
+individual tester emails and the countries of a closed track are Console-only (the
+printed checklist lists them).
+
 Use --dry-run to stage and validate the edit on Play and then discard it.
 """
 import argparse
@@ -52,6 +59,9 @@ API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications"
 UPLOAD = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications"
 SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 AAB = ROOT / "app/build/outputs/bundle/release/Azkara-release.aab"
+TRACK_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$")
+STD_TRACKS = {"internal": "Internal testing", "alpha": "Closed testing (default track)",
+              "beta": "Open testing", "production": "Production"}
 LOCALE_RE = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
 
 URL_RE = re.compile(r"play\.google\.com/console/(?:u/\d+/)?developers/(\d+)/app/(\d+)")
@@ -203,7 +213,7 @@ class Play:
         return f"edits/{self.edit}/{path}"
 
 
-def stage(play, cfg, listings, track, status, aab):
+def stage(play, cfg, listings, track, status, aab, testers_group=None):
     print("Uploading bundle ...")
     bundle = play.upload(play.e("bundles"), "application/octet-stream", aab, "bundle upload")
     code = bundle["versionCode"]
@@ -232,15 +242,29 @@ def stage(play, cfg, listings, track, status, aab):
             "versionCodes": [str(code)], "status": status,
             "releaseNotes": [{"language": loc, "text": L["notes"]} for loc, L in listings.items()],
         }]})
+    if testers_group:
+        play.call("PUT", play.e(f"testers/{track}"), f"testers group for track {track}",
+                  json={"googleGroups": [testers_group]})
     play.call("POST", play.e(":validate"), "validating edit")
     return code
 
 
 # ---------------------------------------------------------------- main
 
-def checklist(cfg, dev, app, internet):
+def checklist(cfg, dev, app, internet, track="internal", testers_group=None):
     base = f"https://play.google.com/console/u/0/developers/{dev}/app/{app}"
     net = "uses the internet" if internet else "has no internet access / collects nothing"
+    testing = ""
+    if track != "production":
+        grp = f"set through the API: {testers_group}" if testers_group else "NOT set by this run"
+        testing = f"""
+  Testing > {STD_TRACKS.get(track, 'Closed testing')} (track '{track}')   {base}/tracks
+    - Testers (Google Group) ........... {grp}
+    - Testers (individual emails) ...... Console only: create/choose an email list and tick it
+    - Countries / regions .............. Console only: choose at least one for the track
+    - Opt-in link ...................... copy it from the Testers tab and send it to the testers
+    - Personal developer accounts ...... closed testing may require 12+ opted-in testers for 14 days before
+                                         production access (check the current rule in the Console)"""
     return f"""\
 Console-only declarations (the API cannot set these) -- answers for an app that {net}:
   Play Console > App content            {base}/app-content/overview
@@ -253,7 +277,7 @@ Console-only declarations (the API cannot set these) -- answers for an app that 
     - News app / Government / Financial / Health ... No
   Main store listing > Category ........ {cfg['category']}   {base}/main-store-listing
   Pricing .............................. app must be FREE (chosen when the app was created; cannot be changed to paid later,
-                                         check under Monetize > Products > App pricing)"""
+                                         check under Monetize > Products > App pricing)""" + testing
 
 
 def main():
@@ -262,7 +286,10 @@ def main():
     ap.add_argument("url", help="Play Console app URL")
     ap.add_argument("--package", help="application id (default: applicationId in app/build.gradle.kts)")
     ap.add_argument("--service-account", help="service account JSON (default: $PLAY_SERVICE_ACCOUNT_JSON)")
-    ap.add_argument("--track", default="internal", help="internal (default), alpha, beta or production")
+    ap.add_argument("--track", default="internal",
+                    help="internal (default), alpha (closed testing), beta, production, or a custom closed track name")
+    ap.add_argument("--testers-group", metavar="GROUP",
+                    help="Google Group email to use as the tester list of the track (not for production)")
     ap.add_argument("--draft", action="store_true",
                     help="stage the release as draft (needed for a never-published app whose Console setup is incomplete)")
     ap.add_argument("--allow-internet", action="store_true",
@@ -293,8 +320,13 @@ def main():
     listings = load_listings(problems)
     if cfg.get("defaultLanguage") and listings and cfg["defaultLanguage"] not in listings:
         problems.append(f"defaultLanguage {cfg['defaultLanguage']} has no play/{cfg['defaultLanguage']}/ directory")
-    if args.track not in ("internal", "alpha", "beta", "production"):
-        problems.append(f"unknown track {args.track}")
+    if not TRACK_RE.match(args.track):
+        problems.append(f"invalid track name {args.track!r}")
+    if args.testers_group:
+        if args.track == "production":
+            problems.append("--testers-group does not apply to the production track")
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", args.testers_group):
+            problems.append(f"--testers-group {args.testers_group!r} is not an email address")
     if problems:
         print("setup_app: cannot continue, missing or invalid:", file=sys.stderr)
         for p in problems:
@@ -316,16 +348,17 @@ def main():
     play.open_edit()
     try:
         status = "draft" if args.draft else "completed"
-        code = stage(play, cfg, listings, args.track, status, args.aab)
+        code = stage(play, cfg, listings, args.track, status, args.aab, args.testers_group)
         print(f"""
 === Ready to publish (staged, not yet committed) ===
   package ........ {package}
   versionCode .... {code}   ({args.aab.name}, internet permission: {'yes' if internet else 'no'})
-  track .......... {args.track} (release status: {status})
+  track .......... {args.track} -- {STD_TRACKS.get(args.track, 'custom track')} (release status: {status})
+  testers group .. {args.testers_group or '-'}
   languages ...... {', '.join(listings)} (default {cfg['defaultLanguage']})
   contact ........ {cfg['contactEmail']}
 """)
-        print(checklist(cfg, dev, app, internet))
+        print(checklist(cfg, dev, app, internet, args.track, args.testers_group))
         if args.dry_run:
             print("\n--dry-run: edit validated; discarding it.")
             return
