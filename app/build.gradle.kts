@@ -11,8 +11,21 @@ android {
         applicationId = "com.dovgro.azkara"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.1"
+    }
+
+    buildTypes {
+        release {
+            // R8: shrinks and obfuscates; the .aab then carries the mapping file, which Play uses
+            // to deobfuscate crashes and ANRs.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Play also warns "native code without debug symbols": the only .so is Compose's
+            // libandroidx.graphics.path.so, shipped already stripped, so there is nothing to upload
+            // (ndk.debugSymbolLevel would add nothing). The warning is only a recommendation.
+        }
     }
 
     buildFeatures {
