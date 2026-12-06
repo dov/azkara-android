@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#9a8f80"/><stop offset="1" stop-color="#4a4238"/></radialGradient>
+    <linearGradient id="skin" x1="0" x2="1"><stop offset="0" stop-color="#e0b894"/><stop offset="0.5" stop-color="#efc9a6"/><stop offset="1" stop-color="#cfa27c"/></linearGradient>
+    <linearGradient id="beard" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfcfcf"/></linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+  </defs>
+  <rect width="600" height="800" fill="url(#bg)"/>
+  <!-- shoulders: dark coat, white shirt collar -->
+  <path d="M20 800 C30 640 120 600 230 590 L370 590 C480 600 570 640 580 800Z" fill="#26282c"/>
+  <path d="M235 590 L300 690 L365 590 L330 575 L270 575Z" fill="#f2f2f2"/>
+  <path d="M300 690 L255 800 L345 800Z" fill="#1c1d20"/>
+  <!-- neck -->
+  <path d="M245 520 L245 590 Q300 640 355 590 L355 520Z" fill="#c99d78"/>
+  <!-- ears -->
+  <ellipse cx="170" cy="380" rx="24" ry="40" fill="#d9ae8a"/><ellipse cx="430" cy="380" rx="24" ry="40" fill="#d9ae8a"/>
+  <!-- head -->
+  <path d="M178 330 C178 190 240 140 300 140 C360 140 422 190 422 330 C422 440 370 520 300 535 C230 520 178 440 178 330Z" fill="url(#skin)"/>
+  <!-- side hair -->
+  <path d="M178 300 C165 330 168 380 182 410 C178 360 182 330 196 300Z" fill="#e9e9e9"/>
+  <path d="M422 300 C435 330 432 380 418 410 C422 360 418 330 404 300Z" fill="#e9e9e9"/>
+  <!-- kippah -->
+  <path d="M196 215 C210 140 390 140 404 215 C370 190 230 190 196 215Z" fill="#1d2b44"/>
+  <path d="M215 200 C250 175 350 175 385 200" stroke="#7d8fb0" stroke-width="3" fill="none"/>
+  <!-- forehead lines -->
+  <g stroke="#b98d6a" stroke-width="2.5" fill="none" opacity=".7" stroke-linecap="round">
+    <path d="M235 245 Q300 232 365 245"/><path d="M245 262 Q300 252 355 262"/></g>
+  <!-- eyebrows -->
+  <path d="M225 318 Q255 298 285 316" stroke="#f1f1f1" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <path d="M315 316 Q345 298 375 318" stroke="#f1f1f1" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <!-- eyes -->
+  <g><ellipse cx="256" cy="348" rx="20" ry="9" fill="#fafafa"/><circle cx="256" cy="348" r="7.5" fill="#3b2a1d"/><circle cx="258" cy="346" r="2" fill="#fff"/>
+     <ellipse cx="344" cy="348" rx="20" ry="9" fill="#fafafa"/><circle cx="344" cy="348" r="7.5" fill="#3b2a1d"/><circle cx="346" cy="346" r="2" fill="#fff"/></g>
+  <g stroke="#a67c5a" stroke-width="2.5" fill="none" opacity=".8" stroke-linecap="round">
+    <path d="M232 362 Q256 376 280 362"/><path d="M320 362 Q344 376 368 362"/>
+    <path d="M222 340 l-12 -6 M222 348 l-14 0 M224 356 l-12 6"/><path d="M378 340 l12 -6 M378 348 l14 0 M376 356 l12 6"/></g>
+  <!-- nose -->
+  <path d="M300 345 C296 385 286 405 276 420 C290 432 310 432 324 420 C314 405 304 385 300 345Z" fill="#d8ab86" opacity=".9"/>
+  <path d="M283 422 Q300 432 317 422" stroke="#a67c5a" stroke-width="3" fill="none"/>
+  <!-- cheek lines -->
+  <g stroke="#b58a67" stroke-width="2.5" fill="none" opacity=".7" stroke-linecap="round">
+    <path d="M250 400 Q238 440 262 470"/><path d="M350 400 Q362 440 338 470"/></g>
+  <!-- beard + moustache -->
+  <path d="M182 410 C185 480 230 560 300 590 C370 560 415 480 418 410 C405 450 380 470 350 478 C330 470 270 470 250 478 C220 470 195 450 182 410Z" fill="url(#beard)"/>
+  <path d="M245 462 C265 440 285 452 300 458 C315 452 335 440 355 462 C335 482 315 478 300 474 C285 478 265 482 245 462Z" fill="#f7f7f7"/>
+  <path d="M278 500 Q300 508 322 500" stroke="#7a5a48" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- glasses -->
+  <g stroke="#2a2a2a" stroke-width="5" fill="rgba(255,255,255,.08)">
+    <rect x="218" y="322" width="76" height="56" rx="20"/><rect x="306" y="322" width="76" height="56" rx="20"/></g>
+  <path d="M294 342 Q300 336 306 342" stroke="#2a2a2a" stroke-width="5" fill="none"/>
+  <path d="M218 342 L178 336 M382 342 L422 336" stroke="#2a2a2a" stroke-width="5"/>
+</svg>

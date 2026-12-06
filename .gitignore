@@ -19,3 +19,4 @@ local.properties
 *~
 .env
 /app/build
+/art/.thumbnails/
